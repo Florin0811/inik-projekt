@@ -44,6 +44,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include "zugangsdaten.h"
+#include <Adafruit_NeoPixel.h>
 
 U8G2_SSD1306_64X48_ER_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_AHTX0  aht;
@@ -56,6 +57,13 @@ float druck      = 0;        // Hektopascal                  - noch nicht gemess
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
+
+//Für den Warnhinweis in 2f muss die LED benutzt werden:
+
+const int PIN_LED  = 7;   // RGB-LED
+Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
+long letztesBlinken = 0;
+bool ledAn = false;
 
 // ---------- Eingabe ----------
 void messen() {
@@ -78,7 +86,7 @@ void zeigeAufDisplay() {
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print(temperatur, 1);
-  display.print(" °C");
+  display.print(" C");
 
   // AUFGABE (Stelle 2 von 3): Luftfeuchte in Zeile 2 (y = 21) und Luftdruck in Zeile 3
   // (y = 32) anzeigen - nach demselben Muster wie die Temperatur.
@@ -86,9 +94,10 @@ void zeigeAufDisplay() {
   display.print(feuchte, 1);
   display.print(" %");
 
- display.setCursor(0, 32);
+  display.setCursor(0, 32);
   display.print(druck, 1);
   display.print(" hPa");
+
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
   display.setCursor(0, 46);
@@ -108,11 +117,15 @@ void sendeSeite() {
   seite += "<meta name='viewport' content='width=device-width'>";
   seite += "<meta http-equiv='refresh' content='10'>";   // alle 10 s neu laden
   seite += "<title>IniK-Box</title></head><body>";
-  seite += "<h1>Meine IniK-Box</h1>";
+  seite += "<h1>Florin's IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
   // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + " %</p>";
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
+
+  if(feuchte < 30 || feuchte > 60) {
+    seite += "<p>WARNUNG: Luftfeuchtigkeit ist außerhalb des Idealbereichs von 30-60% !<p>";
+  }
 
   seite += "</body></html>";
   server.send(200, "text/html", seite);
@@ -121,6 +134,11 @@ void sendeSeite() {
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
+
+  led.begin();
+  led.setBrightness(150);
+  led.clear();
+  led.show();
 
   display.begin();
   display.clearBuffer();
@@ -171,5 +189,24 @@ void loop() {
     letzteMessung = millis();
     messen();
     zeigeAufDisplay();
+  }
+
+  if(feuchte < 30 || feuchte > 60) {
+    if(millis() - letztesBlinken >= 500) { //alle 500 ms umschalten
+      letztesBlinken = millis();
+      ledAn = !ledAn;
+      if(ledAn) {
+        led.setPixelColor(0, led.Color(0, 0, 150));
+      }else{
+        led.clear();
+      }
+      led.show();
+    }
+  }else{
+  if(ledAn) { // Um die LED auszuschalten, wenn der Idealwert wieder erreicht wurde
+    ledAn = false;
+    led.clear();
+    led.show();
+  }
   }
 }
