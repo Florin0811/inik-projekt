@@ -136,7 +136,7 @@ void setup() {
   Wire.begin(8, 10);
 
   led.begin();
-  led.setBrightness(150);
+  led.setBrightness(255);
   led.clear();
   led.show();
 
@@ -196,7 +196,7 @@ void loop() {
       letztesBlinken = millis();
       ledAn = !ledAn;
       if(ledAn) {
-        led.setPixelColor(0, led.Color(0, 0, 150));
+        led.setPixelColor(0, led.Color(0, 0, 255));
       }else{
         led.clear();
       }
