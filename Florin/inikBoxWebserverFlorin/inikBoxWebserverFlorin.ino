@@ -56,7 +56,7 @@ float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemess
 float druck      = 0;        // Hektopascal                  - noch nicht gemessen
 
 unsigned long letzteMessung = 0;
-const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
+const unsigned long MESS_ABSTAND = 1000;   // alle 1 Sekunden messen
 
 //Für den Warnhinweis in 2f muss die LED benutzt werden:
 
@@ -64,6 +64,12 @@ const int PIN_LED  = 7;   // RGB-LED
 Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
 long letztesBlinken = 0;
 bool ledAn = false;
+
+const int TASTER_SCHWARZ = 4;   // weiter
+const int TASTER_ROT     = 5;   // zurueck
+
+int menuIndex   = 0;
+int letzterIndex = -1;
 
 // ---------- Eingabe ----------
 void messen() {
@@ -84,6 +90,33 @@ void messen() {
 void zeigeAufDisplay() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
+  if(menuIndex == 0) {
+  display.setCursor(0, 10);
+  display.print("Temperatur:");
+  display.setCursor(0, 20);
+  display.print(temperatur, 1);
+  display.print(" Grad C");
+  }
+
+  if(menuIndex == 1) {
+  display.setCursor(0, 10);
+  display.print("Luftfeucht-:");
+  display.setCursor(0, 20);
+  display.print("igkeit:");
+  display.setCursor(0, 30);
+  display.print(feuchte, 1);
+  display.print(" %");
+  }
+
+  if(menuIndex == 2) {
+  display.setCursor(0, 10);
+  display.print("Luftdruck:");
+  display.setCursor(0, 20);
+  display.print(druck, 1);
+  display.print(" hPa");
+  }
+
+  /*display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print(temperatur, 1);
   display.print(" C");
@@ -96,7 +129,7 @@ void zeigeAufDisplay() {
 
   display.setCursor(0, 32);
   display.print(druck, 1);
-  display.print(" hPa");
+  display.print(" hPa");*/
 
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
@@ -110,6 +143,18 @@ void zeigeAufDisplay() {
 }
 
 // ---------- Ausgabe 2: Webseite ----------
+void handleWeiter() {
+  menuIndex = (menuIndex + 1) % 3;
+  zeigeWert(menuIndex);
+  letzterIndex = menuIndex;
+  sendeSeite();
+}
+void handleStart() {
+  menuIndex = 0;
+  zeigeWert(menuIndex);
+  letzterIndex = menuIndex;
+  sendeSeite();
+}
 // Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
@@ -127,16 +172,22 @@ void sendeSeite() {
     seite += "<p>WARNUNG: Luftfeuchtigkeit ist außerhalb des Idealbereichs von 30-60% !<p>";
   }
 
+  seite += "<a href='/weiter'>Weiter</a> | <a href='/start'>Start</a>";
+
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
 
 void setup() {
   Serial.begin(115200);
+
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
+
   Wire.begin(8, 10);
 
   led.begin();
-  led.setBrightness(255);
+  led.setBrightness(150);
   led.clear();
   led.show();
 
@@ -176,13 +227,32 @@ void setup() {
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
+  server.on("/weiter", handleWeiter);
+  server.on("/start", handleStart);
   server.begin();
 
   messen();
   zeigeAufDisplay();
 }
 
+void zeigeWert(int i) {
+  Serial.println(i);
+}
+
 void loop() {
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+  if (menuIndex != letzterIndex) {
+    zeigeWert(menuIndex);
+    letzterIndex = menuIndex;
+  }
+  
   server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
 
   if (millis() - letzteMessung >= MESS_ABSTAND) {
@@ -196,17 +266,17 @@ void loop() {
       letztesBlinken = millis();
       ledAn = !ledAn;
       if(ledAn) {
-        led.setPixelColor(0, led.Color(0, 0, 255));
+        led.setPixelColor(0, led.Color(0, 0, 150));
       }else{
         led.clear();
       }
       led.show();
     }
   }else{
-  if(ledAn) { // Um die LED auszuschalten, wenn der Idealwert wieder erreicht wurde
-    ledAn = false;
-    led.clear();
-    led.show();
-  }
+    if(ledAn) { // Um die LED auszuschalten, wenn der Idealwert wieder erreicht wurde
+      ledAn = false;
+      led.clear();
+      led.show();
+    }
   }
 }
