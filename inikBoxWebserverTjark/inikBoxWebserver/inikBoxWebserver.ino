@@ -90,8 +90,24 @@ void sendeSeite() {
   } else if (feuchte > 60.0f) {
     seite += "<p style='color: #dc2626; font-weight: bold;'>Warnung: Luftfeuchte zu hoch (&gt; 60 %)</p>";
   }
+  seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
+
+  // Links zum Umschalten (Aufgabe 2a)
+  seite += "<p><a href='/weiter'>N&auml;chste Seite</a> | <a href='/start'>Zur&uuml;ck zu Seite 1</a></p>";
+
   seite += "</body></html>";
   server.send(200, "text/html", seite);
+}
+
+// ---------- Routen fuer Aufgabe 2a ----------
+void handleWeiter() {
+  menuIndex = (menuIndex + 1) % 3;
+  sendeSeite();
+}
+
+void handleStart() {
+  menuIndex = 0;
+  sendeSeite();
 }
 
 void setup() {
@@ -133,6 +149,8 @@ void setup() {
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);
+  server.on("/weiter", handleWeiter);
+  server.on("/start", handleStart);
   server.begin();
 
   messen();
