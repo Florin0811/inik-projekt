@@ -1,40 +1,6 @@
 /*
-  IniK-Box - Messwerte auf dem Display und auf einer eigenen Webseite
-  Informatik im Kontext, WiSe 26/27
-
-  Hardware: Carenuity C3 Mini auf der Platine IniK-Box v1.3
-  In der Arduino IDE als Board "LOLIN C3 MINI" auswaehlen.
-
-  Pin         Funktion
-  ----------  ------------------------------------------
-  GPIO 8      SDA (I2C) - Sensor und Display
-  GPIO 10     SCL (I2C) - Sensor und Display
-
-  Bauteile am I2C-Bus und ihre Adressen
-  BMP280   0x76   Luftdruck und Temperatur
-  AHT20    0x38   Luftfeuchte und Temperatur
-  Display  0x3C   OLED, 64 x 48 Pixel
-
-  Benoetigte Bibliotheken (Bibliotheksverwalter der Arduino IDE):
-  U8g2, Adafruit AHTX0, Adafruit BMP280 Library
-  WiFi und WebServer gehoeren zum ESP32-Boardpaket und muessen nicht
-  installiert werden.
-
-  WLAN-Name und Passwort stehen in der Datei zugangsdaten.h, nicht hier.
-  Trag dort dein WLAN ein. Damit die Datei nicht in dein Repository kommt,
-  traegst du zugangsdaten.h in die Datei .gitignore deines Repositorys ein.
-
-  Aufbau nach dem EVA-Prinzip:
-  messen()          Eingabe      - Werte vom Sensor holen
-  zeigeAufDisplay() Ausgabe 1    - Werte auf das Display
-  sendeSeite()      Ausgabe 2    - Werte als Webseite an den Browser
-
-  Vorgegeben ist nur die Temperatur. Luftfeuchte und Luftdruck ergaenzt
-  du selbst - an den drei Stellen, die mit AUFGABE markiert sind.
-
-  Fuer die Zusatzaufgabe (Warnung per Blinken): Die RGB-LED sitzt an
-  GPIO 7 und wird mit der Bibliothek Adafruit NeoPixel angesteuert -
-  wie im Sketch inikBoxBlinkTaster aus Uebungszettel 05.
+  IniK-Box - Messwerte auf dem Display (mit Menue) und auf einer eigenen Webseite
+  Informatik im Kontext, WiSe 26/27 - Uebungszettel 07 (Aufgabe 1d & 2a)
 */
 
 #include <Wire.h>
@@ -48,53 +14,58 @@
 U8G2_SSD1306_64X48_ER_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_AHTX0  aht;
 Adafruit_BMP280 bmp;
-WebServer server(80);        // 80 ist der uebliche Port fuer Webseiten
+WebServer server(80); // 80 ist der uebliche Port fuer Webseiten
 
-float temperatur = 0;        // Grad Celsius
-float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemessen
-float druck      = 0;        // Hektopascal                  - noch nicht gemessen
+float temperatur = 0; // Grad Celsius
+float feuchte    = 0; // Prozent relative Luftfeuchte - noch nicht gemessen
+float druck      = 0; // Hektopascal                  - noch nicht gemessen
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
 
+// ----------- Taster-Pins (Aufgabe 1) ----------------
+const int TASTER_SCHWARZ = 4;   // weiter
+const int TASTER_ROT     = 5;   // zurueck zur ersten Seite
+
+int menuIndex    = 0;
+int letzterIndex = -1;
+
 // ---------- Eingabe ----------
 void messen() {
-  temperatur = bmp.readTemperature();sensors_event_t f, t;
+  temperatur = bmp.readTemperature();
+  sensors_event_t f, t;
   aht.getEvent(&f, &t);
   feuchte = f.relative_humidity;
   druck = bmp.readPressure() / 100.0f;
-
-  // AUFGABE (Stelle 1 von 3): Luftfeuchte und Luftdruck messen
-  // Die Luftfeuchte kommt vom AHT20 und wird anders abgeholt als die
-  // Temperatur vom BMP280:
-  //   sensors_event_t f, t;
-  //   aht.getEvent(&f, &t);
-  //   danach steht der Wert in f.relative_humidity
-  // Den Luftdruck liefert bmp.readPressure() in Pascal.
-  // Rechne ihn in Hektopascal um.
-
-
 }
 
-// ---------- Ausgabe 1: Display ----------
-void zeigeAufDisplay() {
-  display.clearBuffer();
-  display.setFont(u8g2_font_6x10_tf);
-  display.setCursor(0, 10);
-  display.print(temperatur, 1);
-  display.print(" C");
+// ---------- Ausgabe 1: Display (1 Wert pro Seite) ----------
+void zeigeWert(int i) {
+  display.clearBuffer(); //Löscht bildschirm be iAufruf
+  display.setFont(u8g2_font_6x10_tf); // Einheitliche Font
 
-  // AUFGABE (Stelle 2 von 3): Luftfeuchte in Zeile 2 (y = 21) und Luftdruck in Zeile 3
-  // (y = 32) anzeigen - nach demselben Muster wie die Temperatur.
-  display.setCursor(0, 21);
-  display.print(feuchte, 1);
-  display.print(" %");
+  if (i == 0) {
+    display.setCursor(0, 12);
+    display.print("Temp:");
+    display.setCursor(0, 28);
+    display.print(temperatur, 1);
+    display.print(" C");
+  } else if (i == 1) {
+    display.setCursor(0, 12);
+    display.print("Feuchte:");
+    display.setCursor(0, 28);
+    display.print(feuchte, 1);
+    display.print(" %");
+  } else if (i == 2) {
+    display.setCursor(0, 12);
+    display.print("Druck:");
+    display.setCursor(0, 28);
+    display.print(druck, 1);
+    display.print(" hPa");
+  }
 
-  display.setCursor(0, 32);
-  display.print(druck, 1);
-  display.print(" hPa");
-
-  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
+  // IP-Adresse weiterhin klein unten anzeigen
+  display.setFont(u8g2_font_4x6_tf);
   display.setCursor(0, 46);
   if (WiFi.status() == WL_CONNECTED) {
     display.print(WiFi.localIP());
@@ -105,23 +76,20 @@ void zeigeAufDisplay() {
 }
 
 // ---------- Ausgabe 2: Webseite ----------
-// Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
   seite += "<meta name='viewport' content='width=device-width'>";
-  seite += "<meta http-equiv='refresh' content='10'>";   // alle 10 s neu laden
+  seite += "<meta http-equiv='refresh' content='10'>";
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
-  // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "<p>Luftfeuchte: " + String(feuchte, 1) + " %</p>";
   if (feuchte < 30.0f) {
     seite += "<p style='color: #b45309; font-weight: bold;'>Warnung: Luftfeuchte zu niedrig (&lt; 30 %)</p>";
   } else if (feuchte > 60.0f) {
     seite += "<p style='color: #dc2626; font-weight: bold;'>Warnung: Luftfeuchte zu hoch (&gt; 60 %)</p>";
   }
-  seite += "<p>Luftdruck: " + String(druck, 1) + " hpPa</p>";
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
@@ -129,6 +97,9 @@ void sendeSeite() {
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
+
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
 
   display.begin();
   display.clearBuffer();
@@ -143,10 +114,6 @@ void setup() {
   // ---------- ins WLAN ----------
   WiFi.mode(WIFI_STA);
   WiFi.begin(WLAN_NAME, WLAN_PASSWORT);
-  // Verbindet sich deine Box nicht, entferne die beiden // vor der
-  // naechsten Zeile. Sie senkt die Sendeleistung; bei manchen C3-Mini-
-  // Platinen klappt die Verbindung erst dann.
-  // WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
   Serial.print("Verbinde mit ");
   Serial.println(WLAN_NAME);
@@ -165,19 +132,34 @@ void setup() {
   }
 
   // ---------- Webserver starten ----------
-  server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
+  server.on("/", sendeSeite);
   server.begin();
 
   messen();
-  zeigeAufDisplay();
+  zeigeWert(menuIndex);
+  letzterIndex = menuIndex;
 }
 
 void loop() {
-  server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
+  server.handleClient();
+
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+
+  if (menuIndex != letzterIndex) {
+    zeigeWert(menuIndex);
+    letzterIndex = menuIndex;
+  }
 
   if (millis() - letzteMessung >= MESS_ABSTAND) {
     letzteMessung = millis();
     messen();
-    zeigeAufDisplay();
+    zeigeWert(menuIndex);
   }
 }
