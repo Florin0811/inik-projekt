@@ -89,8 +89,8 @@ void messen() {
 // ---------- Ausgabe 1: Display ----------
 void zeigeAufDisplay() {
   display.clearBuffer();
-  if(menuIndex == 0) {
   display.setFont(u8g2_font_6x10_tf);
+  if(menuIndex == 0) {
   display.setCursor(0, 10);
   display.print("Temperatur:");
   display.setCursor(0, 20);
@@ -99,7 +99,6 @@ void zeigeAufDisplay() {
   }
 
   if(menuIndex == 1) {
-  display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print("Luftfeucht-:");
   display.setCursor(0, 20);
@@ -110,7 +109,6 @@ void zeigeAufDisplay() {
   }
 
   if(menuIndex == 2) {
-  display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print("Luftdruck:");
   display.setCursor(0, 20);
@@ -145,6 +143,18 @@ void zeigeAufDisplay() {
 }
 
 // ---------- Ausgabe 2: Webseite ----------
+void handleWeiter() {
+  menuIndex = (menuIndex + 1) % 3;
+  zeigeWert(menuIndex);
+  letzterIndex = menuIndex;
+  sendeSeite();
+}
+void handleStart() {
+  menuIndex = 0;
+  zeigeWert(menuIndex);
+  letzterIndex = menuIndex;
+  sendeSeite();
+}
 // Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
@@ -161,6 +171,8 @@ void sendeSeite() {
   if(feuchte < 30 || feuchte > 60) {
     seite += "<p>WARNUNG: Luftfeuchtigkeit ist außerhalb des Idealbereichs von 30-60% !<p>";
   }
+
+  seite += "<a href='/weiter'>Weiter</a> | <a href='/start'>Start</a>";
 
   seite += "</body></html>";
   server.send(200, "text/html", seite);
@@ -215,6 +227,8 @@ void setup() {
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
+  server.on("/weiter", handleWeiter);
+  server.on("/start", handleStart);
   server.begin();
 
   messen();
