@@ -89,8 +89,8 @@ void messen() {
 // ---------- Ausgabe 1: Display ----------
 void zeigeAufDisplay() {
   display.clearBuffer();
-  if(menuIndex == 0) {
   display.setFont(u8g2_font_6x10_tf);
+  if(menuIndex == 0) {
   display.setCursor(0, 10);
   display.print("Temperatur:");
   display.setCursor(0, 20);
@@ -99,7 +99,6 @@ void zeigeAufDisplay() {
   }
 
   if(menuIndex == 1) {
-  display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print("Luftfeucht-:");
   display.setCursor(0, 20);
@@ -110,7 +109,6 @@ void zeigeAufDisplay() {
   }
 
   if(menuIndex == 2) {
-  display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print("Luftdruck:");
   display.setCursor(0, 20);
