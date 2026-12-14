@@ -70,7 +70,9 @@ const int TASTER_ROT     = 5;   // zurueck
 
 int menuIndex   = 0;
 int letzterIndex = -1;
+int menueSeiten = 4;
 
+String nachricht = ""; //Für die Methoden von Aufg. 8.2
 // ---------- Eingabe ----------
 void messen() {
   temperatur = bmp.readTemperature();
@@ -116,6 +118,11 @@ void zeigeAufDisplay() {
   display.print(" hPa");
   }
 
+  if(menuIndex == 3) {
+  display.setCursor(0, 10);
+  display.print(nachricht);
+  }
+
   /*display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print(temperatur, 1);
@@ -144,7 +151,7 @@ void zeigeAufDisplay() {
 
 // ---------- Ausgabe 2: Webseite ----------
 void handleWeiter() {
-  menuIndex = (menuIndex + 1) % 3;
+  menuIndex = (menuIndex + 1) % menueSeiten;
   zeigeWert(menuIndex);
   letzterIndex = menuIndex;
   sendeSeite();
@@ -155,6 +162,16 @@ void handleStart() {
   letzterIndex = menuIndex;
   sendeSeite();
 }
+
+void nimmNachricht() {
+  nachricht =  server.arg("text");
+  menuIndex = 3; // Nachricht auf der Box anzeigen
+  letzterIndex = menuIndex;
+  zeigeAufDisplay();
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
 // Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
@@ -167,6 +184,12 @@ void sendeSeite() {
   // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + " %</p>";
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
+
+  seite += "<form action='/nachricht' method='post'>";
+  seite += "<input name='text' maxlength='40'>";
+  seite += "<button>Senden</button>";
+  seite += "</form>";
+  seite += "<p>Nachricht: " + nachricht + "</p>";
 
   if(feuchte < 30 || feuchte > 60) {
     seite += "<p>WARNUNG: Luftfeuchtigkeit ist außerhalb des Idealbereichs von 30-60% !<p>";
@@ -185,6 +208,8 @@ void setup() {
   pinMode(TASTER_ROT, INPUT_PULLUP);
 
   Wire.begin(8, 10);
+
+  display.enableUTF8Print(); // Für Umlaute und Sonerzeichen auf dem Display
 
   led.begin();
   led.setBrightness(150);
@@ -229,6 +254,8 @@ void setup() {
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
   server.on("/weiter", handleWeiter);
   server.on("/start", handleStart);
+  server.on("/nachricht", nimmNachricht);
+  server.on("/nachricht", HTTP_POST, nimmNachricht);
   server.begin();
 
   messen();
@@ -241,7 +268,7 @@ void zeigeWert(int i) {
 
 void loop() {
   if (digitalRead(TASTER_SCHWARZ) == LOW) {
-    menuIndex = (menuIndex + 1) % 3;
+    menuIndex = (menuIndex + 1) % menueSeiten;
     delay(200);
   }
   if (digitalRead(TASTER_ROT) == LOW) {
