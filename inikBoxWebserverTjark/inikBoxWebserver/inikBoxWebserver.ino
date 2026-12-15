@@ -16,9 +16,11 @@ Adafruit_AHTX0  aht;
 Adafruit_BMP280 bmp;
 WebServer server(80); // 80 ist der uebliche Port fuer Webseiten
 
+
 float temperatur = 0; // Grad Celsius
 float feuchte    = 0; // Prozent relative Luftfeuchte - noch nicht gemessen
 float druck      = 0; // Hektopascal                  - noch nicht gemessen
+String nachricht = "Noch keine Nachricht"; // fuer die serielle Ausgabe
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
@@ -62,17 +64,26 @@ void zeigeWert(int i) {
     display.setCursor(0, 28);
     display.print(druck, 1);
     display.print(" hPa");
+  } else if (i == 3) {
+    display.setCursor(0, 12);
+    display.print("Nachricht:");
+    display.setCursor(0, 22);
+    display.print(nachricht);
   }
+
 
   // IP-Adresse weiterhin klein unten anzeigen
   display.setFont(u8g2_font_4x6_tf);
   display.setCursor(0, 46);
-  if (WiFi.status() == WL_CONNECTED) {
-    display.print(WiFi.localIP());
-  } else {
-    display.print("kein WLAN");
-  }
+  display.print(WiFi.softAPIP());
   display.sendBuffer();
+}
+
+void nimmNachricht() {
+  nachricht = server.arg("text");
+  menuIndex = 3;
+  server.sendHeader("Location", "/");
+  server.send(303);
 }
 
 // ---------- Ausgabe 2: Webseite ----------
@@ -80,7 +91,7 @@ void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
   seite += "<meta name='viewport' content='width=device-width'>";
-  seite += "<meta http-equiv='refresh' content='10'>";
+  seite += "<p><strong>Aktuelle Nachricht:</strong> " + nachricht + "</p>";
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
@@ -91,17 +102,23 @@ void sendeSeite() {
     seite += "<p style='color: #dc2626; font-weight: bold;'>Warnung: Luftfeuchte zu hoch (&gt; 60 %)</p>";
   }
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
-
-  // Links zum Umschalten (Aufgabe 2a)
+  seite += "<form action='/nachricht' method='post'><input name='text' maxlength='40'><button>Senden</button></form>";
   seite += "<p><a href='/weiter'>N&auml;chste Seite</a> | <a href='/start'>Zur&uuml;ck zu Seite 1</a></p>";
-
+  seite += "<p><a href='/ueber'>&Uuml;ber diese Box</a></p>";
+  
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
 
-// ---------- Routen fuer Aufgabe 2a ----------
+//---------- Aufgabe 3 ----------
+void sendeUeberSeite() {
+  
+  server.send(200, "text/html", seite);
+}
+
+// ---------- Routen ----------
 void handleWeiter() {
-  menuIndex = (menuIndex + 1) % 3;
+  menuIndex = (menuIndex + 1) % 4;
   sendeSeite();
 }
 
@@ -119,38 +136,27 @@ void setup() {
 
   display.begin();
   display.clearBuffer();
+  display.enableUTF8Print();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 20);
-  display.print("Verbinde");
+  display.print("Starte AP");
   display.sendBuffer();
 
   if (!aht.begin())     Serial.println("AHT20 meldet sich nicht (0x38)");
   if (!bmp.begin(0x77)) Serial.println("BMP280 meldet sich nicht (0x76)");
 
   // ---------- ins WLAN ----------
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WLAN_NAME, WLAN_PASSWORT);
+  WiFi.mode(WIFI_AP);
+  WiFi.begin(IniK-Box-Tjark, "mindestens8");
 
-  Serial.print("Verbinde mit ");
-  Serial.println(WLAN_NAME);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println();
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("Adresse: http://");
-    Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("Keine Verbindung - WLAN-Name und Passwort in zugangsdaten.h pruefen");
-  }
+  Serial.print("Eigenes WLAN aktiv. Adresse: http:// ");
+  Serial.println(Wifi.softAPAIP());
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);
   server.on("/weiter", handleWeiter);
   server.on("/start", handleStart);
+  server.on("/nachricht", HTTP_POST, nimmNachricht);
   server.begin();
 
   messen();
@@ -162,7 +168,7 @@ void loop() {
   server.handleClient();
 
   if (digitalRead(TASTER_SCHWARZ) == LOW) {
-    menuIndex = (menuIndex + 1) % 3;
+    menuIndex = (menuIndex + 1) % 4;
     delay(200);
   }
   if (digitalRead(TASTER_ROT) == LOW) {
