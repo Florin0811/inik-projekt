@@ -172,6 +172,33 @@ void nimmNachricht() {
   server.send(303);
 }
 
+void sendeUeber() {
+  String seite = "<!DOCTYPE html><html><head>";
+  seite += "<meta charset='utf-8'>";
+  seite += "<meta name='viewport' content='width=device-width'>";
+  seite += "<title>Über - IniK-Box</title></head><body>";
+  seite += "<h1>Über mich &amp; das Projekt</h1>";
+
+  // Steckbrief aus Aufgabe 3c
+  seite += "<h2>Steckbrief</h2>";
+  seite += "<p><b>Name:</b> Florin</p>";
+  seite += "<p><b>Kurs:</b> Informatik im Kontext (WiSe 26/27)</p>";
+  seite += "<p><b>Hardware:</b> Carenuity C3 Mini auf IniK-Box v1.3</p>";
+  seite += "<p> Die erweiterte IniK-Box löst das Problem des falschen oder vergessenen Lüftens, indem sie den optimalen Zeitpunkt sowie die ideale Dauer ermittelt, um Wärmeverluste zu minimieren und Schimmelbildung vorzubeugen. Davon profitieren alle Menschen, die im stressigen Alltag das regelmäßige Lüften vergessen oder einfach ein gesundes Raumklima sicherstellen möchten. Anders als herkömmliche Lösungen erfasst die Box mithilfe spezieller Luftqualitäts- und Fenstersensoren nicht nur Werte, sondern wertet sie über ein Dashboard langfristig zur Routine- und Wirkungsgradanalyse aus. Besser als eine klassische Wetterstation macht sie dabei vor allem ein geplantes aktives Warnsystem (wie Display/Webseite-Nachrichten oder LED-Signale), das bei kritischen Schwellenwerten sofort alarmiert, statt auf eine manuelle Überprüfung der Messwerte durch den Nutzer angewiesen zu sein.</p>";
+
+  // Ziele aus der Tabelle in Aufgabe 3a
+  seite += "<h2>Projektziele</h2>";
+  seite += "<ul>";
+  seite += "<li>Umweltdaten (Temperatur, Luftfeuchte, Luftdruck) präzise erfassen</li>";
+  seite += "<li>Werte lokal auf dem OLED-Display und mobil via Webserver bereitstellen</li>";
+  seite += "<li>Visuelle Warnhinweise bei Grenzwertüberschreitungen (RGB-LED) realisieren</li>";
+  seite += "</ul>";
+
+  seite += "<br><a href='/'>Zur&uuml;ck zur Startseite</a>";
+  seite += "</body></html>";
+  server.send(200, "text/html", seite);
+}
+
 // Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
@@ -195,7 +222,7 @@ void sendeSeite() {
     seite += "<p>WARNUNG: Luftfeuchtigkeit ist außerhalb des Idealbereichs von 30-60% !<p>";
   }
 
-  seite += "<a href='/weiter'>Weiter</a> | <a href='/start'>Start</a>";
+  seite += "<a href='/weiter'>Weiter</a> | <a href='/start'>Start</a> | <a href='/ueber'>&Uuml;ber das Projekt</a>";
 
   seite += "</body></html>";
   server.send(200, "text/html", seite);
@@ -254,6 +281,7 @@ void setup() {
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
   server.on("/weiter", handleWeiter);
   server.on("/start", handleStart);
+  server.on("/Ueber", sendeUeber);
   server.on("/nachricht", nimmNachricht);
   server.on("/nachricht", HTTP_POST, nimmNachricht);
   server.begin();
