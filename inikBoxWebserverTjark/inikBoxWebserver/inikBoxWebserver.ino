@@ -22,7 +22,7 @@ float druck      = 0; // Hektopascal
 String nachricht = "Noch keine Nachricht";
 
 unsigned long letzteMessung = 0;
-const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
+const unsigned long MESS_ABSTAND = 1000;   // alle 1 Sekunden messen
 
 // ----------- Taster-Pins ----------------
 const int TASTER_SCHWARZ = 4;   // weiter
