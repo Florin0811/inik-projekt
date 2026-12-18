@@ -108,7 +108,7 @@ void sendeSeite() {
   seite += "<form action='/nachricht' method='post'><input name='text' maxlength='40'><button>Senden</button></form>";
   seite += "<p><a href='/weiter'>N&auml;chste Seite</a> | <a href='/start'>Zur&uuml;ck zu Seite 1</a></p>";
   seite += "<p><a href='/ueber'>&Uuml;ber diese Box</a></p>";
-  
+
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
@@ -121,12 +121,7 @@ void sendeUeber() {
   <title>Über diese Box</title></head><body>
   <h1>Über diese Box</h1>
   <h2>Steckbrief</h2>
-  <p>Im Winter habe ich das Fenster immer sehr lange auf, da mir nie so wirklich warm ist und ich es kühl mag.
-     Wenn das Fenster dann lange offen ist in Winter oder Herbst zeiten, kann die Luftfechtigkeit sehr schnell sehr hoch werden
-     das kann zu schimmel führen.
-     Daher ist meine Box auf sehr Vorteilhaft für mein Zimmer, damit das nicht passiert.
-     Ich bekomem dann eine Warnung auf der Website, fals die Luftfeuchte zu hoch oder niedrig ist.
-     Sie ist auch besser als so eine Wetterstation aus dem Markt, da ich selbst diese weiterentwickeln kann wie ich will und auch noch andre Sensoren dranfügen kann wie ein CO2 sensor.
+  <p>Im Winter habe ich das Fenster immer sehr lange auf, da mir nie so wirklich warm ist und ich es kühl mag. Wenn das Fenster dann lange offen ist in Winter oder Herbst zeiten, kann die Luftfechtigkeit sehr schnell sehr hoch werden das kann zu schimmel führen. Daher ist meine Box auf sehr Vorteilhaft für mein Zimmer, damit das nicht passiert. Ich bekomme dann eine Warnung auf der Website, falls die Luftfeuchte zu hoch oder niedrig ist. Sie ist auch besser als so eine Wetterstation aus dem Markt, da ich selbst diese weiterentwickeln kann wie ich will und auch noch andere Sensoren dran löten kann wie einen CO2-Sensor.
 </p>
   <h2>Ziele</h2>
   <ul>
